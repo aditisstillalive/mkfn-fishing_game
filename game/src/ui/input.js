@@ -55,16 +55,20 @@ export function createInput(canvas, getMode) {
   window.addEventListener('keyup', (e) => {
     if (e.code === 'Space') keyHeld = false;
   });
-  canvas.addEventListener('mousedown', (e) => {
-    if (e.button !== 0) return;
+  // Pointer events cover the mouse, a pen and a finger alike; the canvas sets touch-action: none.
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !e.isPrimary) return;
     const p = toStage(canvas, e.clientX, e.clientY);
     const command = clickCommand(getMode(), p.x, p.y);
     if (command) queue.push(command);
     else mouseHeld = true;
+    e.preventDefault();
   });
-  window.addEventListener('mouseup', () => {
-    mouseHeld = false;
-  });
+  const release = (e) => {
+    if (e.isPrimary) mouseHeld = false;
+  };
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
   canvas.addEventListener('wheel', (e) => {
     queue.push({ type: 'depth', delta: e.deltaY > 0 ? 1 : -1 });
     e.preventDefault();

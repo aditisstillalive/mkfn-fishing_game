@@ -7,7 +7,7 @@ import { daylight } from './daylight.js';
 import { drawSky } from './sky.js';
 import { drawBed, drawDepthHaze, drawEffects, drawSurface, drawWaterBody } from './water.js';
 import { drawFish } from './fish-art.js';
-import { drawAnglerSide } from './angler.js';
+import { drawAnglerSide, hookedTilt } from './angler.js';
 import { drawHud } from '../ui/hud.js';
 import { drawLandedCard, drawLedger, drawPaused, drawTitle } from '../ui/cards.js';
 import { summarizeDay } from '../rules/ledger.js';
@@ -28,8 +28,7 @@ function drawHooked(ctx, state, glow) {
   const f = state.fight;
   if (!f) return;
   const fish = f.fish;
-  const tell = f.state === 'tell' ? Math.sin(state.time * 50) * 0.12 : 0;
-  const tilt = f.state === 'jump' ? -0.5 * fish.face : (f.reeling ? -0.12 : 0.08) * fish.face + tell;
+  const tilt = hookedTilt(f, state.time);
   // A warm glow marks the fish on the line apart from the free ones around it, red when it runs.
   ctx.save();
   ctx.shadowColor = f.state === 'rest' ? 'rgba(255,226,140,0.9)' : 'rgba(255,110,80,0.95)';

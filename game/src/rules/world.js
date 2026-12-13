@@ -64,7 +64,8 @@ export function changeSpot(world, delta) {
 export function changeDepth(world, delta) {
   const s = world.state;
   const lure = LURES[s.lure];
-  if (lure.kind === 'top') return false;
+  // Set before the cast or while the lure sits in the water; not mid-air, mid-fight or off the water.
+  if (!['idle', 'charge', 'wait'].includes(s.mode) || lure.kind === 'top') return false;
   const next = Math.max(lure.depth[0], Math.min(lure.depth[1], s.depths[s.lure] + delta * 20));
   s.depths[s.lure] = next;
   if (s.rig) {
@@ -84,7 +85,9 @@ export function nextDay(world) {
   const s = world.state;
   if (s.mode !== 'ledger') return false;
   if (s.summary.seasonWon || s.summary.seasonLost) {
-    world.rng = createRandom(world.seed + 7919 * (s.ledger.day + 1));
+    // Every new season gets its own lake: a fresh seed per retry, not one tied to the day it ended.
+    world.season = (world.season ?? 0) + 1;
+    world.rng = createRandom(world.seed + 7919 * world.season);
     world.state = freshState(world.rng, s.effects.rng);
     world.state.mode = 'idle';
     world.state.holdLock = true;
@@ -183,17 +186,20 @@ function stepWait(world, dt, holding) {
   const spot = SPOTS[s.spot];
   const rig = s.rig;
   stepRig(rig, spot, dt);
-  if (s.taker === null) {
-    if (holding) {
-      rig.x -= REEL.retrieve * dt;
-      rig.settled = rig.top;
-      if (rig.x <= LAND.x + 40) {
-        s.rig = null;
-        s.mode = 'idle';
-        s.holdLock = true;
-        return;
-      }
+  // Reeling the lure back works until a fish has its mouth on it; one still coming follows it in.
+  if (holding && (s.taker === null || s.taker.mode === 'approach')) {
+    rig.x -= REEL.retrieve * dt;
+    rig.settled = rig.top;
+    if (rig.x <= LAND.x + 40) {
+      if (s.taker) sendAway(s.taker);
+      s.taker = null;
+      s.rig = null;
+      s.mode = 'idle';
+      s.holdLock = true;
+      return;
     }
+  }
+  if (s.taker === null) {
     s.taker = lookForTaker(s.school, rig, LURES[s.lure], s.minute, dt, world.rng);
     return;
   }

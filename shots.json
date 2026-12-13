@@ -1,6 +1,6 @@
 [
-  { "name": "1-fight.jpg", "query": "?shot=fight&seed=4" },
-  { "name": "2-bite.jpg", "query": "?shot=bite&seed=4" },
-  { "name": "3-landed.jpg", "query": "?shot=landed&seed=4" },
-  { "name": "4-ledger.jpg", "query": "?shot=ledger&seed=4" }
+  { "name": "1-fight.jpg", "query": "?shot=fight&seed=21" },
+  { "name": "2-bite.jpg", "query": "?shot=bite&seed=21" },
+  { "name": "3-landed.jpg", "query": "?shot=landed&seed=21" },
+  { "name": "4-ledger.jpg", "query": "?shot=ledger&seed=21" }
 ]

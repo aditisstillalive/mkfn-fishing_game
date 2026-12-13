@@ -25,9 +25,9 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 ## Controls
 
-- **Mouse**: aim the cast; hold and release the button to cast with power; hold to reel.
-- **Space**: hold to charge a cast, tap to strike on a bite, hold to reel.
-- **1–4**: switch lure · **← →**: change spot · **L**: open the day's log · **P**: pause.
+- **Mouse, pen or touch**: hold and release to cast (the power sets how far); click or tap on the take to strike; hold to reel; click a lure, a spot arrow or a shop button to use it.
+- **Space**: hold to charge a cast, press on the take to strike, hold to reel the lure back or the fish in.
+- **1–4**: switch lure · **A D / ← →**: change spot · **W S / ↑ ↓ / wheel**: lure depth · **L**: the day's log · **P / Esc**: pause · **M**: mute.
 
 ---
 

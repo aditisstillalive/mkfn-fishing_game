@@ -12,8 +12,19 @@ const REST_ANGLE = Math.atan2(ROD.tipY - ROD.buttY, ROD.tipX - ROD.buttX);
 const BACK_ANGLE = -1.95;
 
 /** Where the line leaves the hooked fish: its mouth. */
-export function fishMouth(fish) {
-  return { x: fish.x + fish.face * fish.len * 0.48, y: fish.y + fish.len * fish.species.art.h * 0.15 };
+export function fishMouth(fish, tilt = 0) {
+  // The same turn drawFish gives the body (rotate, then mirror by face), so the line meets the jaw.
+  const dx = fish.face * fish.len * 0.48;
+  const dy = fish.len * fish.species.art.h * 0.15;
+  return { x: fish.x + Math.cos(tilt) * dx - Math.sin(tilt) * dy, y: fish.y + Math.sin(tilt) * dx + Math.cos(tilt) * dy };
+}
+
+/** How the fish on the line is tipped: nose up on a leap, shaking on a tell, leaning into the reel. */
+export function hookedTilt(fight, time) {
+  const face = fight.fish.face;
+  if (fight.state === 'jump') return -0.5 * face;
+  const tell = fight.state === 'tell' ? Math.sin(time * 50) * 0.12 : 0;
+  return (fight.reeling ? -0.12 : 0.08) * face + tell;
 }
 
 /** The rod's angle and bend for the current moment, and so where its tip is. */
@@ -26,7 +37,7 @@ export function rodPose(state) {
     const u = Math.min(1, state.flight.t / 0.16);
     angle = BACK_ANGLE + (REST_ANGLE + 0.25 - BACK_ANGLE) * u;
   } else if (state.mode === 'fight' && state.fight) {
-    const m = fishMouth(state.fight.fish);
+    const m = fishMouth(state.fight.fish, hookedTilt(state.fight, state.time));
     const toward = Math.atan2(m.y - ROD.buttY, m.x - ROD.buttX);
     const t = Math.min(1.1, state.fight.tension);
     angle = REST_ANGLE + (toward - REST_ANGLE) * 0.3 * t;
@@ -334,7 +345,7 @@ export function drawAnglerSide(ctx, state, pal) {
     drawLineTo(ctx, pose, p.x, p.y, 10, 'rgba(240,244,236,0.85)', 1.3, 0);
     drawLure(ctx, lure, p.x, p.y, 1.2);
   } else if (state.mode === 'fight' && state.fight) {
-    const m = fishMouth(state.fight.fish);
+    const m = fishMouth(state.fight.fish, hookedTilt(state.fight, state.time));
     const sag = Math.max(0, 1 - tension) * 70;
     const shake = tension > 0.85 ? Math.sin(state.time * 90) * 3 : 0;
     drawLineTo(ctx, pose, m.x, m.y, sag, lineColor(tension), tension > 0.8 ? 2.2 : 1.5, shake);

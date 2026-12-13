@@ -67,7 +67,7 @@ function runGame() {
   let last = performance.now();
   let tick = 0;
   window.addEventListener('keydown', () => audio.unlock(), { once: true });
-  canvas.addEventListener('mousedown', () => audio.unlock(), { once: true });
+  canvas.addEventListener('pointerdown', () => audio.unlock(), { once: true });
 
   function apply(command) {
     const mode = world.state.mode;

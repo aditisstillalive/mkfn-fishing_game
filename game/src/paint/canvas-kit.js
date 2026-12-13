@@ -93,6 +93,7 @@ export function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
 
 /** A horizontal bar filled to `value` (0..1). */
 export function bar(ctx, x, y, w, h, value, fill, back = 'rgba(255,255,255,0.12)') {
+  const before = ctx.fillStyle;
   roundRect(ctx, x, y, w, h, h / 2);
   ctx.fillStyle = back;
   ctx.fill();
@@ -102,6 +103,7 @@ export function bar(ctx, x, y, w, h, value, fill, back = 'rgba(255,255,255,0.12)
     ctx.fillStyle = fill;
     ctx.fill();
   }
+  ctx.fillStyle = before;
 }
 
 /** Minutes after midnight as 07:05. */

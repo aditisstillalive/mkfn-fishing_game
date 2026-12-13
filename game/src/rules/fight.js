@@ -7,7 +7,7 @@ import { depthAt } from '../data/spots.js';
 
 const FORCE = { rest: 0.3, tell: 0.42, run: 1.25, jump: 1 };
 const TELL_TIME = 0.55;
-const JUMP_TIME = 0.95;
+export const JUMP_TIME = 0.95;
 const JUMP_HEIGHT = 70;
 
 export function startFight(fish, gear, rng) {
@@ -73,6 +73,8 @@ export function stepFight(fight, spot, dt, reeling, rng) {
   if (fight.state === 'run' || fight.state === 'jump') fish.x += REEL.run * pull * (reeling ? 0.45 : 1) * dt;
   else if (!reeling) fish.x += 10 * dt;
   fish.x = Math.min(fish.x, 1240);
+  // A leap never carries it onto the dock: it stays over water until it splashes down.
+  if (fight.state === 'jump') fish.x = Math.max(fish.x, LAND.x + 24);
 
   if (fight.state === 'jump') {
     const u = 1 - fight.timer / JUMP_TIME;

@@ -145,7 +145,7 @@ export function drawLedger(ctx, state, summary) {
   statBox(ctx, sx, L.y + 100, 250, summary.closed ? 'THE DAY WAS WORTH' : 'WORTH SO FAR', `${summary.worth}c`, GOLD);
   statBox(ctx, sx + 266, L.y + 100, 250, 'MARKET ORDER', `${summary.order}c`, summary.met ? GREEN : CREAM);
   statBox(ctx, sx + 532, L.y + 100, 250, 'FISH LANDED', `${summary.fish} · ${summary.kg.toFixed(1)} kg`, CREAM);
-  statBox(ctx, sx + 798, L.y + 100, 306, summary.closed ? 'PURSE (AFTER SHOP)' : 'PURSE', `${ledger.coins}c`, GOLD);
+  statBox(ctx, sx + 798, L.y + 100, 306, summary.closed ? 'PURSE · TO SPEND' : 'PURSE', `${ledger.coins}c`, GOLD);
   // Catch by species.
   const tx = sx;
   let ty = L.y + 210;
@@ -191,7 +191,8 @@ export function drawLedger(ctx, state, summary) {
   const t = summary.tally;
   ctx.font = font(15, 700);
   ctx.fillStyle = DIM;
-  ctx.fillText(`TALLY  ${t.casts} casts · ${t.takes} takes · ${t.hooked} hooked · ${t.lost} lost`, tx, oy - 40);
+  // A cast can draw several takes (one spits it, another comes), so the missed ones are spelled out.
+  ctx.fillText(`TALLY  ${t.casts} casts · ${t.takes} takes, ${t.takes - t.hooked} missed · ${t.hooked} hooked · ${t.lost} lost`, tx, oy - 40);
   ctx.font = font(14, 700);
   ctx.fillStyle = CREAM;
   ctx.fillText(`ORDER ${Math.min(summary.worth, summary.order)} / ${summary.order}c`, tx, oy);

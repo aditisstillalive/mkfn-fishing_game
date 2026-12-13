@@ -5,6 +5,8 @@
 import { STEP, WATERLINE } from '../config.js';
 import { createWorld, stepWorld } from '../rules/world.js';
 import { effectsSettled } from '../rules/effects.js';
+import { JUMP_TIME } from '../rules/fight.js';
+import { LAYOUT } from '../ui/layout.js';
 import { autopilotStep, createAutopilot } from './autopilot.js';
 
 const MAX_STEPS = 60 * 60 * 11;
@@ -25,10 +27,21 @@ function clearance(s, fish) {
 export const SCENES = {
   fight(s) {
     const f = s.fight;
-    if (s.mode !== 'fight' || f.time < 3 || f.state !== 'rest' || !f.reeling || !calm(s)) return -Infinity;
-    if (f.fish.x < 480 || f.fish.x > 960 || f.fish.y < WATERLINE + 60 || f.fish.len < 110) return -Infinity;
-    return -Math.abs(f.tension - 0.52) * 8 + Math.min(f.fish.len, 210) / 30 + (s.spot === 2 ? 2 : 0)
-      + (s.ledger.catches.length >= 8 ? 1 : 0) + clearance(s, f.fish) * 2 - Math.abs(f.fish.x - 740) / 150;
+    if (s.mode !== 'fight' || f.time < 3 || f.fish.len < 110 || f.tension > 0.95) return -Infinity;
+    if (s.toast !== null && s.toast.age <= 4.2) return -Infinity;
+    const fish = f.fish;
+    const shared = Math.min(fish.len, 210) / 30 + (s.ledger.catches.length >= 8 ? 1 : 0)
+      + (s.minute >= 1050 && s.minute <= 1200 ? 2 : 0) - Math.abs(fish.x - 640) / 120;
+    if (f.state === 'jump') {
+      // Breaking the surface on the leap, its splash still in the air, and clear of the panels.
+      const u = 1 - f.timer / JUMP_TIME;
+      if (u < 0.12 || u > 0.88 || fish.x < 440 || fish.x > 880) return -Infinity;
+      if (fish.y - fish.len * 0.4 < LAYOUT.meter.y + LAYOUT.meter.h + 12) return -Infinity;
+      return 4 + shared;
+    }
+    if (f.state !== 'rest' || !f.reeling || !calm(s)) return -Infinity;
+    if (fish.x < 440 || fish.x > 900 || fish.y < WATERLINE + 60) return -Infinity;
+    return -Math.abs(f.tension - 0.52) * 8 + shared + (s.spot === 2 ? 1 : 0) + clearance(s, fish) * 2;
   },
   bite(s) {
     const t = s.taker;

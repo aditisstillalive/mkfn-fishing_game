@@ -86,8 +86,14 @@ export function bitingNow(spotIndex, minute) {
     .sort((a, b) => b.act * (0.4 + b.weight) - a.act * (0.4 + a.weight));
 }
 
-function hoursText(species) {
-  return species.hours.map(([a, b]) => `${String(Math.floor(a / 60)).padStart(2, '0')}–${String(Math.floor(b / 60)).padStart(2, '0')}`).join(', ');
+// Windows open at the hour they start in and close at the next whole hour (05:00–05:50 reads 05–06).
+const hourText = (minute, round = Math.floor) => String(round(minute / 60)).padStart(2, '0');
+
+/** The feeding window a species is in now, else the next one to open today, else the day's first. */
+function windowText(species, minute) {
+  const windows = [...species.hours].sort((a, b) => a[0] - b[0]);
+  const pick = windows.find(([a, b]) => minute >= a && minute < b) ?? windows.find(([a]) => a > minute) ?? windows[0];
+  return `${hourText(pick[0])}–${hourText(pick[1], Math.ceil)}`;
 }
 
 function drawBitingStrip(ctx, state) {
@@ -111,7 +117,7 @@ function drawBitingStrip(ctx, state) {
     }
     ctx.fillStyle = DIM;
     ctx.font = font(11, 600);
-    ctx.fillText(hoursText(entry.species).split(',')[0], x + 92, r.y + 37);
+    ctx.fillText(windowText(entry.species, state.minute), x + 92, r.y + 37);
   });
 }
 
@@ -147,7 +153,7 @@ function drawWaitPanel(ctx, state, r) {
   ctx.font = font(14, 600);
   ctx.fillStyle = DIM;
   const depth = rig.top ? 'on the surface' : `${metres(rig.y - WATERLINE)} deep`;
-  ctx.fillText(`${lure.name} ${depth} · ${metres(rig.x - ROD.tipX)} out · hold to reel in`, r.x + 18, r.y + 54);
+  ctx.fillText(`${lure.name} ${depth} · ${metres(rig.x - ROD.tipX)} out${taker && taker.mode !== 'approach' ? '' : ' · hold to reel in'}`, r.x + 18, r.y + 54);
   ctx.fillText(rig.top ? 'A nibble rocks the fly. A take swirls and drags it down.' : 'A nibble twitches the float. A take pulls it under.', r.x + 18, r.y + 80);
 }
 
@@ -191,8 +197,10 @@ function drawTensionMeter(ctx, state, r) {
   ctx.fillStyle = DIM;
   ctx.fillText('STAMINA', r.x + 170, r.y + 70);
   bar(ctx, r.x + 170, r.y + 76, 150, 10, f.stamina, f.stamina < 0.25 ? GOLD : '#e07a5f');
+  ctx.fillStyle = DIM;
   ctx.fillText('TO THE DOCK', r.x + 340, r.y + 70);
   bar(ctx, r.x + 340, r.y + 76, 150, 10, fightProgress(f), '#7fc8f8');
+  ctx.fillStyle = DIM;
   ctx.fillText(`LINE OUT ${metres(Math.hypot(f.fish.x - ROD.tipX, f.fish.y - ROD.tipY))}`, r.x + 500, r.y + 70);
   ctx.fillText(`PULL ${Math.round(fishPull(f) * 100)}%`, r.x + 500, r.y + 88);
 }
@@ -319,7 +327,7 @@ function drawTackleBar(ctx, state) {
     idle: ['Hold SPACE / mouse: cast', '1–4 lure · A D spot · L log'],
     charge: ['Release at the power you want', 'Heavier lures fly further'],
     flight: ['…', ''],
-    wait: ['Tap on the plunge: strike', 'Hold: reel the lure back'],
+    wait: state.taker && state.taker.mode !== 'approach' ? ['Click / SPACE on the take: strike', 'Too soon on a nibble spooks it'] : ['Click / SPACE: strike a take', 'Hold: reel the lure back'],
     fight: ['Hold: reel · Let go: give line', 'Ease off when it shakes'],
     landed: ['Click or SPACE: fish on', 'L: the day log'],
   }[state.mode] ?? ['', ''];
@@ -334,14 +342,22 @@ function drawBiteCue(ctx, state) {
   // Kept in open sky between the panels; a pointer runs down to the float when it is off to the side.
   const fx = state.rig.x;
   const x = Math.max(400, Math.min(880, fx));
+  // Under the log panel there is only a thin strip of sky, so the pointer and burst keep low and flat.
+  const log = LAYOUT.logPanel;
+  const underLog = fx > log.x - 50;
   ctx.save();
   if (Math.abs(fx - x) > 4) {
     ctx.strokeStyle = 'rgba(255,215,106,0.9)';
     ctx.lineWidth = 3;
     ctx.setLineDash([7, 5]);
     ctx.beginPath();
-    ctx.moveTo(x + Math.sign(fx - x) * 80, WATERLINE - 40);
-    ctx.lineTo(fx, WATERLINE - 18);
+    if (underLog) {
+      ctx.moveTo(x + 40, WATERLINE - 6);
+      ctx.lineTo(fx - 22, WATERLINE - 6);
+    } else {
+      ctx.moveTo(x + Math.sign(fx - x) * 80, WATERLINE - 40);
+      ctx.lineTo(fx, WATERLINE - 18);
+    }
     ctx.stroke();
     ctx.setLineDash([]);
   }
@@ -349,7 +365,8 @@ function drawBiteCue(ctx, state) {
   ctx.strokeStyle = 'rgba(255,215,106,0.95)';
   ctx.lineWidth = 4;
   ctx.lineCap = 'round';
-  for (const deg of [-165, -145, -125, -55, -35, -15]) {
+  const rays = underLog ? [-178, -172, 172, 178, -8, -2, 2, 8] : [-165, -145, -125, -55, -35, -15];
+  for (const deg of rays) {
     const a = (deg * Math.PI) / 180;
     ctx.beginPath();
     ctx.moveTo(fx + Math.cos(a) * 20, WATERLINE + Math.sin(a) * 20);
@@ -394,10 +411,12 @@ function drawToast(ctx, toast) {
 }
 
 export function drawHud(ctx, state) {
+  // The ledger card stands alone: no bar or lure slot pokes out from under it.
+  if (state.mode === 'ledger') return;
   drawFloaters(ctx, state.effects);
   drawTopBar(ctx, state);
   drawTackleBar(ctx, state);
-  if (state.mode === 'title' || state.mode === 'ledger') return;
+  if (state.mode === 'title') return;
   drawLogPanel(ctx, state);
   if (state.mode !== 'landed') {
     drawBitingStrip(ctx, state);
