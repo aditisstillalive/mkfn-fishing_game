@@ -1,61 +1,38 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical area;
-// the renderer scales it to the window, so no rule below depends on the screen size.
+// Lanternfall Lake: the fixed numbers of the world, shared by the rules and the painters.
+// The game is laid out on a 1280 x 800 stage that the canvas scales to fit the window.
 
-export const FIELD = { width: 1280, height: 720, groundY: 664 };
-
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
+export const VIEW = { width: 1280, height: 800 };
+/** The world advances in fixed steps of this many seconds. */
 export const STEP = 1 / 60;
 
-export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
-};
+/** Screen y of the water's surface; the sky and its panels live above it. */
+export const WATERLINE = 300;
+/** Top of the earth strip at the bottom that holds the tackle bar (no water below it). */
+export const FLOOR_Y = 748;
+/** Pixels per metre, for every depth, length and distance the game shows. */
+export const PX_PER_M = 40;
 
-export const LIVES = 3;
+/** The wooden dock the angler stands on, on the left shore. */
+export const DOCK = { x1: 238, y: 282 };
+/** The rod's butt (in the angler's hands) and its tip when it is straight. */
+export const ROD = { buttX: 150, buttY: 214, tipX: 262, tipY: 118 };
+/** Where a fish that is reeled all the way in is lifted out. */
+export const LAND = { x: 262, y: WATERLINE + 18 };
 
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
-};
+/** The cast: the power meter's period and how far a full-power cast reaches with a range 1 lure. */
+export const CAST = { meterPeriod: 1.5, minX: 340, maxX: 1210, flightBase: 0.45, flightPower: 0.5 };
 
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
-};
+/** The fishing day, in minutes after midnight, and how fast the clock runs. */
+export const DAY = { start: 5 * 60, end: 21 * 60, minutesPerSecond: 2, travelMinutes: 20 };
 
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
+/** The season: five days, each with a market order in coins to fill before dusk. */
+export const SEASON = { days: 5, orders: [160, 240, 320, 400, 480] };
 
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
+/** The fight: the green band, the snap and slack limits, and how long each may last. */
+export const TENSION = { slack: 0.15, bandLow: 0.35, bandHigh: 0.8, snap: 1, snapHold: 0.45, slackHold: 2.2 };
 
-export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
-};
+/** Base reel speed in px/s and base fish run speed in px/s. */
+export const REEL = { speed: 92, retrieve: 150, run: 130 };
 
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';
+export const FONT = '"Trebuchet MS", "DejaVu Sans", Verdana, sans-serif';
+export const SERIF = 'Georgia, "DejaVu Serif", "Times New Roman", serif';
