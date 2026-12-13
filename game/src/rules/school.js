@@ -102,6 +102,30 @@ function swim(spot, fish, dt, minute, rng) {
   fish.phase += dt * (3 + Math.hypot(fish.vx, fish.vy) / 9);
 }
 
+/** Fish that swim into each other's space ease apart up and down, as real ones keep their distance. */
+function keepApart(school, dt) {
+  const list = school.fish;
+  for (let i = 0; i < list.length; i += 1) {
+    const a = list[i];
+    if (a.mode !== 'wander') continue;
+    for (let j = i + 1; j < list.length; j += 1) {
+      const b = list[j];
+      if (b.mode !== 'wander') continue;
+      const reachX = (a.len + b.len) * 0.5;
+      const reachY = (a.len * a.species.art.h + b.len * b.species.art.h) * 1.3 + 12;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      if (Math.abs(dx) > reachX || Math.abs(dy) > reachY) continue;
+      const push = (1 - Math.abs(dy) / reachY) * 70 * dt;
+      const side = dy >= 0 ? 1 : -1;
+      a.vy -= side * push;
+      b.vy += side * push;
+      a.ty -= side * push;
+      b.ty += side * push;
+    }
+  }
+}
+
 /** Send a fish away to open water (spooked, missed, or its hours are over). */
 export function sendAway(fish) {
   fish.mode = 'flee';
@@ -122,6 +146,7 @@ export function stepSchool(school, spot, minute, dt, rng) {
     }
     swim(spot, fish, dt, minute, rng);
   }
+  keepApart(school, dt);
   school.fish = school.fish.filter((fish) => !(fish.mode === 'flee' && fish.x > EXIT_X));
   school.arrival -= dt;
   if (school.fish.length < spot.population && school.arrival <= 0) {

@@ -266,6 +266,49 @@ function drawFloat(ctx, x, dip) {
   ctx.restore();
 }
 
+/** The brass spring scale the landed fish hangs from, its needle on the weight, read out beside it. */
+function drawSpringScale(ctx, x, y, kg) {
+  ctx.strokeStyle = 'rgba(240,244,236,0.9)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x, y + 8);
+  ctx.moveTo(x, y + 46);
+  ctx.lineTo(x, y + 56);
+  ctx.stroke();
+  const g = ctx.createLinearGradient(x - 10, 0, x + 10, 0);
+  g.addColorStop(0, '#8a6a2a');
+  g.addColorStop(0.5, '#f0cf7a');
+  g.addColorStop(1, '#8a6a2a');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x - 9, y + 8);
+  ctx.lineTo(x + 9, y + 8);
+  ctx.lineTo(x + 9, y + 46);
+  ctx.lineTo(x - 9, y + 46);
+  ctx.fill();
+  ctx.fillStyle = '#f7f1df';
+  ctx.beginPath();
+  ctx.arc(x, y + 25, 7.5, 0, Math.PI * 2);
+  ctx.fill();
+  const a = -Math.PI * 0.75 + Math.min(1, kg / 25) * Math.PI * 1.5;
+  ctx.strokeStyle = '#c4452e';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x, y + 25);
+  ctx.lineTo(x + Math.sin(a) * 6, y + 25 - Math.cos(a) * 6);
+  ctx.stroke();
+  ctx.font = '800 15px "Trebuchet MS", "DejaVu Sans", sans-serif';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'rgba(6,12,20,0.85)';
+  ctx.textAlign = 'right';
+  ctx.strokeText(`${kg.toFixed(2)} kg`, x - 14, y + 30);
+  ctx.fillStyle = '#ffd76a';
+  ctx.fillText(`${kg.toFixed(2)} kg`, x - 14, y + 30);
+  ctx.textAlign = 'left';
+}
+
 /** Everything on the angler's side, drawn over the water. */
 export function drawAnglerSide(ctx, state, pal) {
   const pose = rodPose(state);
@@ -297,15 +340,9 @@ export function drawAnglerSide(ctx, state, pal) {
     drawLineTo(ctx, pose, m.x, m.y, sag, lineColor(tension), tension > 0.8 ? 2.2 : 1.5, shake);
   } else if (state.mode === 'landed' && state.landed) {
     const fish = state.landed.fish;
-    const len = Math.min(fish.len, 150);
-    const hang = len * 0.5 + 16;
-    ctx.strokeStyle = 'rgba(240,244,236,0.9)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(pose.tipX, pose.tipY);
-    ctx.lineTo(pose.tipX, pose.tipY + 16);
-    ctx.stroke();
-    drawFish(ctx, fish.species, pose.tipX, pose.tipY + hang, len, { face: 1, tilt: -Math.PI / 2, phase: state.landed.age * 10, swim: 0.5 });
+    const len = Math.min(fish.len, 140);
+    drawSpringScale(ctx, pose.tipX, pose.tipY, state.landed.entry.kg);
+    drawFish(ctx, fish.species, pose.tipX, pose.tipY + 54 + len * 0.5, len, { face: 1, tilt: -Math.PI / 2, phase: state.landed.age * 10, swim: 0.5 });
   } else if (state.mode !== 'ledger') {
     const sway = Math.sin(state.time * 2) * 3;
     ctx.strokeStyle = 'rgba(240,244,236,0.85)';

@@ -4,7 +4,7 @@ import { SEASON, SERIF } from '../config.js';
 import { SPECIES } from '../data/species.js';
 import { SHOP } from '../data/gear.js';
 import { canBuy } from '../rules/ledger.js';
-import { bar, clockText, font, outlinedText, panel, roundRect, wrapText } from '../paint/canvas-kit.js';
+import { bar, clockText, fitFont, font, outlinedText, panel, roundRect, wrapText } from '../paint/canvas-kit.js';
 import { drawFish } from '../paint/fish-art.js';
 import { LAYOUT, shopButton } from './layout.js';
 import { CREAM, DIM, GOLD, GREEN, RED } from './hud.js';
@@ -41,12 +41,12 @@ export function drawLandedCard(ctx, state) {
   g.addColorStop(1, '#173540');
   ctx.fillStyle = g;
   ctx.fill();
-  const len = Math.min(270, Math.max(150, fish.len * 1.35));
-  drawFish(ctx, fish.species, r.x + 159, r.y + 108, len, { face: 1, swim: 0.3, phase: 1.2, glow: 1 });
+  const len = Math.min(fish.species.art.tail.hetero ? 220 : 250, Math.max(150, fish.len * 1.35));
+  drawFish(ctx, fish.species, r.x + 165, r.y + 108, len, { face: 1, swim: 0.3, phase: 1.2, glow: 1 });
   // Scale ruler under the fish.
   ctx.strokeStyle = 'rgba(244,234,210,0.55)';
   ctx.lineWidth = 1.5;
-  const rx0 = r.x + 159 - len / 2;
+  const rx0 = r.x + 165 - len / 2;
   ctx.beginPath();
   ctx.moveTo(rx0, r.y + 190);
   ctx.lineTo(rx0 + len, r.y + 190);
@@ -66,15 +66,17 @@ export function drawLandedCard(ctx, state) {
   ctx.font = font(14, 700);
   ctx.fillStyle = GOLD;
   ctx.fillText(`LANDED · CATCH #${entry.n} TODAY · ${clockText(entry.minute)}`, x, r.y + 34);
-  ctx.font = font(32, 700, SERIF);
+  const textWidth = r.x + r.w - 18 - x;
+  fitFont(ctx, fish.species.name, textWidth, 32, 700, SERIF);
   ctx.fillStyle = CREAM;
   ctx.fillText(fish.species.name, x, r.y + 72);
-  ctx.font = font(36, 800);
-  ctx.fillStyle = CREAM;
   const weight = `${entry.kg.toFixed(2)} kg`;
+  const coins = `+${entry.coins}c`;
+  fitFont(ctx, `${weight}    ${coins}`, textWidth, 36, 800);
+  ctx.fillStyle = CREAM;
   ctx.fillText(weight, x, r.y + 120);
   ctx.fillStyle = GOLD;
-  ctx.fillText(`+${entry.coins}c`, x + ctx.measureText(weight).width + 22, r.y + 120);
+  ctx.fillText(coins, x + ctx.measureText(`${weight}  `).width + 8, r.y + 120);
   let tx = x;
   const tag = (text, color) => {
     ctx.font = font(13, 800);
@@ -148,7 +150,7 @@ export function drawLedger(ctx, state, summary) {
   const tx = sx;
   let ty = L.y + 210;
   // Columns, right-aligned at these x so numbers line up.
-  const col = { caught: tx + 340, total: tx + 448, best: tx + 530, coins: tx + 608 };
+  const col = { caught: tx + 330, total: tx + 432, best: tx + 530, coins: tx + 608 };
   ctx.font = font(13, 700);
   ctx.fillStyle = DIM;
   ctx.fillText('SPECIES', tx + 70, ty);
@@ -160,23 +162,23 @@ export function drawLedger(ctx, state, summary) {
   ctx.textAlign = 'left';
   ty += 12;
   summary.groups.slice(0, 8).forEach((g, i) => {
-    const y = ty + i * 46;
+    const y = ty + i * 40;
     ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.07)';
-    ctx.fillRect(tx, y, 620, 42);
+    ctx.fillRect(tx, y, 620, 37);
     const sp = SPECIES.find((s) => s.id === g.speciesId);
-    drawFish(ctx, sp, tx + 34, y + 21, 52, { face: 1, swim: 0 });
-    ctx.font = font(17, 700);
+    drawFish(ctx, sp, tx + 34, y + 18, 48, { face: 1, swim: 0 });
+    fitFont(ctx, g.name, col.caught - 60 - tx - 70, 17, 700);
     ctx.fillStyle = CREAM;
-    ctx.fillText(g.name, tx + 70, y + 27);
-    ctx.font = font(17, 600);
+    ctx.fillText(g.name, tx + 70, y + 24);
+    ctx.font = font(16, 600);
     ctx.textAlign = 'right';
-    ctx.fillText(`× ${g.count}`, col.caught, y + 27);
+    ctx.fillText(`× ${g.count}`, col.caught, y + 24);
     ctx.fillStyle = DIM;
-    ctx.fillText(`${g.kg.toFixed(2)} kg`, col.total, y + 27);
-    ctx.fillText(`${g.best.toFixed(2)} kg`, col.best, y + 27);
+    ctx.fillText(`${g.kg.toFixed(2)} kg`, col.total, y + 24);
+    ctx.fillText(`${g.best.toFixed(2)} kg`, col.best, y + 24);
     ctx.fillStyle = GOLD;
-    ctx.font = font(17, 800);
-    ctx.fillText(`${g.coins}c`, col.coins, y + 27);
+    ctx.font = font(16, 800);
+    ctx.fillText(`${g.coins}c`, col.coins, y + 24);
     ctx.textAlign = 'left';
   });
   if (summary.groups.length === 0) {
@@ -228,20 +230,22 @@ export function drawLedger(ctx, state, summary) {
       ctx.save();
       ctx.filter = 'brightness(0)';
       ctx.globalAlpha = 0.5;
-      drawFish(ctx, sp, cx + 56, cy + 32, 74, { face: 1, swim: 0 });
+      drawFish(ctx, sp, cx + 56, cy + 40, 70, { face: 1, swim: 0 });
       ctx.restore();
       ctx.font = font(12, 700);
       ctx.fillStyle = DIM;
-      ctx.fillText('not yet caught', cx + 10, cy + 74);
+      ctx.fillText('not yet caught', cx + 10, cy + 76);
     } else {
-      drawFish(ctx, sp, cx + 56, cy + 32, 74, { face: 1, swim: 0, glow: 1 });
-      ctx.font = font(12, 700);
-      ctx.fillStyle = CREAM;
-      ctx.fillText(sp.name.split(' ')[1], cx + 8, cy + 74);
+      // Record weight top right, the name under the fish.
+      drawFish(ctx, sp, cx + 56, cy + 40, 70, { face: 1, swim: 0, glow: 1 });
+      ctx.font = font(12, 800);
       ctx.fillStyle = GOLD;
       ctx.textAlign = 'right';
-      ctx.fillText(`${best.toFixed(2)}kg`, cx + 106, cy + 74);
+      ctx.fillText(`${best.toFixed(2)} kg`, cx + 106, cy + 15);
       ctx.textAlign = 'left';
+      ctx.font = font(12, 700);
+      ctx.fillStyle = CREAM;
+      ctx.fillText(sp.name.split(' ')[1], cx + 8, cy + 77);
     }
   });
   if (!summary.closed) return;

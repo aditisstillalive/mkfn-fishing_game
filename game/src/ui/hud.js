@@ -8,7 +8,7 @@ import { LURES } from '../data/gear.js';
 import { castReach } from '../rules/cast.js';
 import { fightProgress, fishPull } from '../rules/fight.js';
 import { dayWeight, dayWorth, marketOrder } from '../rules/ledger.js';
-import { bar, clockText, font, metres, outlinedText, panel, roundRect, wrapLines } from '../paint/canvas-kit.js';
+import { bar, clockText, fitFont, font, metres, outlinedText, panel, roundRect, wrapLines } from '../paint/canvas-kit.js';
 import { drawFish } from '../paint/fish-art.js';
 import { drawLure } from '../paint/angler.js';
 import { LAYOUT, lureSlot } from './layout.js';
@@ -148,7 +148,7 @@ function drawWaitPanel(ctx, state, r) {
   ctx.fillStyle = DIM;
   const depth = rig.top ? 'on the surface' : `${metres(rig.y - WATERLINE)} deep`;
   ctx.fillText(`${lure.name} ${depth} · ${metres(rig.x - ROD.tipX)} out · hold to reel in`, r.x + 18, r.y + 54);
-  ctx.fillText('A nibble twitches the float. A take pulls it under.', r.x + 18, r.y + 80);
+  ctx.fillText(rig.top ? 'A nibble rocks the fly. A take swirls and drags it down.' : 'A nibble twitches the float. A take pulls it under.', r.x + 18, r.y + 80);
 }
 
 function drawTensionMeter(ctx, state, r) {
@@ -243,9 +243,10 @@ function drawLogPanel(ctx, state) {
     ctx.fillStyle = i % 2 ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.07)';
     ctx.fillRect(r.x + 8, y - 17, r.w - 16, 26);
     drawFish(ctx, sp, r.x + 30, y - 4, 32, { face: 1, swim: 0 });
-    ctx.font = font(13, 600);
+    fitFont(ctx, sp.name, 118, 13, 600);
     ctx.fillStyle = CREAM;
     ctx.fillText(sp.name, r.x + 52, y);
+    ctx.font = font(13, 600);
     ctx.textAlign = 'right';
     ctx.fillStyle = DIM;
     ctx.fillText(`${c.kg.toFixed(2)} kg`, r.x + 240, y);

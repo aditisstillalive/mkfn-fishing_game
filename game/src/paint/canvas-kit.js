@@ -44,6 +44,17 @@ export function font(size, weight = 600, family = FONT) {
   return `${weight} ${size}px ${family}`;
 }
 
+/** Set the largest font, from `size` down, at which `text` fits in maxWidth; returns that size. */
+export function fitFont(ctx, text, maxWidth, size, weight = 600, family = FONT) {
+  let s = size;
+  ctx.font = font(s, weight, family);
+  while (s > 9 && ctx.measureText(text).width > maxWidth) {
+    s -= 1;
+    ctx.font = font(s, weight, family);
+  }
+  return s;
+}
+
 /** Text with a dark outline so it reads over any sky or water. */
 export function outlinedText(ctx, text, x, y, fill, outline = 'rgba(6,12,20,0.85)', width = 4) {
   ctx.lineJoin = 'round';

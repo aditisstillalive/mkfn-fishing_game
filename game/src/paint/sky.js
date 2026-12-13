@@ -214,6 +214,48 @@ function drawReedsBehind(ctx, pal, time) {
   }
 }
 
+function drawBirds(ctx, pal, time) {
+  if (pal.light < 0.5) return;
+  ctx.strokeStyle = 'rgba(30,36,46,0.7)';
+  ctx.lineWidth = 1.8;
+  for (let i = 0; i < 4; i += 1) {
+    const x = ((hash01(i + 800) * 1400 + time * (16 + i * 3)) % 1500) - 100;
+    const y = 90 + hash01(i + 810) * 80 + Math.sin(time * 0.7 + i) * 6;
+    const flap = Math.sin(time * 7 + i * 2) * 4;
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y - flap);
+    ctx.quadraticCurveTo(x - 3, y - 3, x, y);
+    ctx.quadraticCurveTo(x + 3, y - 3, x + 8, y - flap);
+    ctx.stroke();
+  }
+}
+
+/** The far shore and the sun or moon, mirrored and dimmed in the still surface layer. */
+export function drawShoreReflection(ctx, state, pal) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, WATERLINE, VIEW.width, 70);
+  ctx.clip();
+  ctx.translate(0, WATERLINE * 2);
+  ctx.scale(1, -1);
+  ctx.globalAlpha = 0.28;
+  drawFarShore(ctx, state.spot, pal);
+  ctx.restore();
+  // A glitter path under the sun or the moon.
+  const sun = sunPosition(state.minute);
+  const moon = moonPosition(state.minute);
+  const src = sun ?? moon;
+  if (!src) return;
+  const warm = sun ? 'rgba(255,226,160,' : 'rgba(220,230,255,';
+  for (let k = 0; k < 16; k += 1) {
+    const y = WATERLINE + 4 + k * 6;
+    const w = 26 - k * 1.2 + Math.sin(state.time * 3 + k) * 6;
+    const jitter = Math.sin(state.time * 2.2 + k * 1.7) * 8;
+    ctx.fillStyle = `${warm}${0.5 - k * 0.028})`;
+    ctx.fillRect(src.x - w / 2 + jitter, y, w, 2);
+  }
+}
+
 export function drawSky(ctx, state, pal) {
   const g = ctx.createLinearGradient(0, 0, 0, WATERLINE);
   g.addColorStop(0, pal.top);
@@ -224,6 +266,7 @@ export function drawSky(ctx, state, pal) {
   drawStars(ctx, pal.light, state.time);
   drawSunMoon(ctx, state.minute, pal);
   drawClouds(ctx, pal, state.time);
+  drawBirds(ctx, pal, state.time);
   drawFarShore(ctx, state.spot, pal);
   const scenery = ['reeds', 'mill', 'cliff', 'lanterns'][state.spot];
   if (scenery === 'reeds') drawReedsBehind(ctx, pal, state.time);

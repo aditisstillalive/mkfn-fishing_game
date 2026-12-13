@@ -4,7 +4,86 @@
 import { FLOOR_Y, VIEW, WATERLINE } from '../config.js';
 import { depthAt, SPOTS } from '../data/spots.js';
 import { hash01, mixColor, rgba } from './canvas-kit.js';
-import { lanternPoints } from './sky.js';
+import { drawShoreReflection, lanternPoints } from './sky.js';
+
+/** What lies on each spot's bed: a sunk log, the mill's lost millstone, a wrecked skiff, an anchor. */
+function drawSunkenProps(ctx, spot, pal) {
+  const wood = mixColor('#4a3522', pal.deep, 0.35);
+  const iron = mixColor('#4b5157', pal.deep, 0.35);
+  const at = (x) => WATERLINE + depthAt(spot, x);
+  if (spot.scenery === 'reeds') {
+    const y = at(880);
+    ctx.save();
+    ctx.translate(880, y - 8);
+    ctx.rotate(-0.08);
+    ctx.fillStyle = wood;
+    ctx.fillRect(-90, -9, 180, 18);
+    ctx.fillStyle = mixColor('#6a4c30', pal.deep, 0.35);
+    ctx.beginPath();
+    ctx.ellipse(90, 0, 6, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(30,20,10,0.5)';
+    ctx.lineWidth = 1.5;
+    for (let k = -70; k < 80; k += 28) {
+      ctx.beginPath();
+      ctx.moveTo(k, -8);
+      ctx.lineTo(k + 18, 6);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (spot.scenery === 'mill') {
+    const y = at(980);
+    ctx.fillStyle = mixColor('#77746b', pal.deep, 0.4);
+    ctx.beginPath();
+    ctx.ellipse(980, y - 16, 44, 18, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = mixColor('#3c3a35', pal.deep, 0.4);
+    ctx.beginPath();
+    ctx.ellipse(980, y - 18, 10, 5, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (spot.scenery === 'cliff') {
+    // The wrecked skiff on its side at the foot of the drop.
+    const y = at(760);
+    ctx.save();
+    ctx.translate(760, y - 18);
+    ctx.rotate(0.12);
+    ctx.fillStyle = wood;
+    ctx.beginPath();
+    ctx.moveTo(-90, -24);
+    ctx.quadraticCurveTo(-60, 26, 0, 26);
+    ctx.quadraticCurveTo(70, 26, 96, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(25,16,8,0.6)';
+    ctx.lineWidth = 2;
+    for (let k = 0; k < 3; k += 1) {
+      ctx.beginPath();
+      ctx.moveTo(-84 + k * 6, -12 + k * 12);
+      ctx.quadraticCurveTo(0, 10 + k * 12, 88 - k * 6, -12 + k * 12);
+      ctx.stroke();
+    }
+    ctx.fillStyle = mixColor('#0b1420', pal.deep, 0.2);
+    ctx.fillRect(-14, 4, 26, 12);
+    ctx.restore();
+  } else {
+    const x = 1030;
+    const y = at(x);
+    ctx.strokeStyle = iron;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 64);
+    ctx.lineTo(x, y - 8);
+    ctx.moveTo(x - 30, y - 22);
+    ctx.quadraticCurveTo(x, y + 4, x + 30, y - 22);
+    ctx.moveTo(x - 14, y - 56);
+    ctx.lineTo(x + 14, y - 56);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y - 70, 7, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
 
 export function drawWaterBody(ctx, state, pal) {
   const spot = SPOTS[state.spot];
@@ -115,6 +194,7 @@ export function drawBed(ctx, state, pal) {
     ctx.bezierCurveTo(x + sway * 0.3, base - h * 0.4, x - sway * 0.5, base - h * 0.7, x + sway, base - h);
     ctx.stroke();
   }
+  drawSunkenProps(ctx, spot, pal);
   if (spot.scenery === 'mill') {
     for (const px of [640, 700, 760]) {
       ctx.fillStyle = mixColor('#3a2a1c', pal.deep, 0.3);
@@ -137,6 +217,7 @@ export function drawDepthHaze(ctx, pal) {
 
 /** The surface: sky reflection band, glints, lily pads and lantern reflections. */
 export function drawSurface(ctx, state, pal) {
+  drawShoreReflection(ctx, state, pal);
   const g = ctx.createLinearGradient(0, WATERLINE, 0, WATERLINE + 26);
   g.addColorStop(0, rgba(pal.haze, 0.55));
   g.addColorStop(1, rgba(pal.haze, 0));

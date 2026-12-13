@@ -233,6 +233,10 @@ function stepFightMode(world, dt, holding) {
   if (fight.fish.y < WATERLINE + 30 && fight.state !== 'jump' && world.rng.chance(dt * 3 * (fight.state === 'run' ? 3 : 1))) {
     addRipple(s.effects, fight.fish.x, 0.5);
   }
+  // Air shaken from the gills as it fights: more when it runs.
+  if (fight.state !== 'jump' && s.effects.rng.chance(dt * (fight.state === 'run' ? 9 : 3))) {
+    addBubbles(s.effects, fight.fish.x + fight.fish.face * fight.fish.len * 0.45, fight.fish.y, 2);
+  }
   if (result === 'landed') {
     const entry = recordCatch(s.ledger, fight.fish, s.minute, SPOTS[s.spot]);
     s.landed = { fish: fight.fish, entry, age: 0 };
