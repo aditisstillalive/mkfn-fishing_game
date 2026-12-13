@@ -333,33 +333,35 @@ function drawBiteCue(ctx, state) {
   if (state.mode !== 'wait' || !taker || taker.mode !== 'bite' || !state.rig) return;
   // Kept in open sky between the panels; a pointer runs down to the float when it is off to the side.
   const fx = state.rig.x;
-  const x = Math.max(380, Math.min(900, fx));
-  const y = WATERLINE - 52;
+  const x = Math.max(400, Math.min(880, fx));
   ctx.save();
   if (Math.abs(fx - x) > 4) {
     ctx.strokeStyle = 'rgba(255,215,106,0.9)';
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([6, 5]);
+    ctx.lineWidth = 3;
+    ctx.setLineDash([7, 5]);
     ctx.beginPath();
-    ctx.moveTo(x + Math.sign(fx - x) * 48, y + 4);
-    ctx.lineTo(fx, WATERLINE - 22);
+    ctx.moveTo(x + Math.sign(fx - x) * 80, WATERLINE - 40);
+    ctx.lineTo(fx, WATERLINE - 18);
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  ctx.strokeStyle = 'rgba(255,215,106,0.9)';
-  ctx.lineWidth = 3;
-  for (let i = 0; i < 10; i += 1) {
-    const a = (i / 10) * Math.PI * 2;
+  // A burst out to both sides of the float where it went under.
+  ctx.strokeStyle = 'rgba(255,215,106,0.95)';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  for (const deg of [-165, -145, -125, -55, -35, -15]) {
+    const a = (deg * Math.PI) / 180;
     ctx.beginPath();
-    ctx.moveTo(x + Math.cos(a) * 30, y + Math.sin(a) * 22);
-    ctx.lineTo(x + Math.cos(a) * 44, y + Math.sin(a) * 32);
+    ctx.moveTo(fx + Math.cos(a) * 20, WATERLINE + Math.sin(a) * 20);
+    ctx.lineTo(fx + Math.cos(a) * 50, WATERLINE + Math.sin(a) * 50);
     ctx.stroke();
   }
-  ctx.font = font(30, 800);
+  ctx.lineCap = 'butt';
   ctx.textAlign = 'center';
-  outlinedText(ctx, 'BITE!', x, y + 10, GOLD, 'rgba(40,16,0,0.9)', 6);
-  ctx.font = font(14, 700);
-  outlinedText(ctx, 'STRIKE NOW', x, y + 30, CREAM);
+  ctx.font = font(48, 900);
+  outlinedText(ctx, 'BITE!', x, WATERLINE - 44, GOLD, 'rgba(40,16,0,0.92)', 8);
+  ctx.font = font(18, 800);
+  outlinedText(ctx, 'STRIKE NOW', x, WATERLINE - 22, CREAM, 'rgba(6,12,20,0.9)', 5);
   ctx.restore();
 }
 
